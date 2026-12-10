@@ -50,7 +50,8 @@ let tab='Startseite',q='',saved=[];try{saved=JSON.parse(localStorage.getItem('re
 'Leseliste':'<path d="M6 3h12v18l-6-4-6 4z"/>'};function navIcon(label){return `<span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${iconPaths[label]||''}</svg></span>`}/* Berechne die Rahmenanfänge individuell aus der echten SVG-Kontur.
    Gleicher Abstand zu den Zeichnungen, obere/untere Rahmenlinie unabhängig voneinander. */
 function drawNavFrames(){
-  const clearance=8;
+  // Mittellinien-Abstand 11px ergibt ca. 8px Luft zwischen den sichtbaren Strichen.
+  const clearance=11;
   nav.querySelectorAll('button').forEach(button=>{
     const frame=button.querySelector('.tab-frame');
     const label=button.querySelector('.tab-label');
@@ -75,11 +76,15 @@ function drawNavFrames(){
     });
     function startAt(y){
       let furthest=-Infinity;
-      for(const point of coords)if(Math.abs(point.y-y)<=clearance){
-        furthest=Math.max(furthest,point.x);
+      for(const point of coords){
+        const dy=Math.abs(point.y-y);
+        if(dy<=clearance){
+          // Kreisförmiger 11px-Sicherheitsbereich um jeden Punkt der Icon-Kontur:
+          // die Rahmenlinie kann geometrisch nicht in das Motiv hineinlaufen.
+          furthest=Math.max(furthest,point.x+Math.sqrt(clearance*clearance-dy*dy));
+        }
       }
-      // 2 px Linienstärken und einheitlicher sichtbarer Konturabstand.
-      const candidate=Number.isFinite(furthest)?furthest+clearance+2:22;
+      const candidate=Number.isFinite(furthest)?furthest:22;
       return Math.min(right-21,Math.max(14,candidate));
     }
     const startTop=startAt(top);
